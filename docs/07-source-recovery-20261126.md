@@ -22,5 +22,7 @@
 - 재수집 신규 0건·변경 0건으로 중복 생성 없음.
 - 실제 함수에서 비밀키 없음/공개키/위조키 401, 서울 외 지역 503 확인.
 - 회귀 테스트 21개 및 TypeScript 검사 통과. 기존 공고를 삭제하거나 권한 정책을 변경하지 않았다.
+- GitHub 수집 실행 `45788689072`의 TIPS 작업 `139801918018`이 서울 지역에서 17건 저장에 성공했다. 소상공인24 통합 작업도 성공했다. 배포 실행 `45788688827` 성공 및 공개 앱의 세 출처 ‘수집 중’ 표시를 확인했다.
+- 최종 출처 상태 증거: `docs/evidence/source-recovery-20261126.json`.
 
 참고: [Supabase 지역 지정](https://supabase.com/docs/guides/functions/regional-invocation), [서버 키와 함수 인증](https://supabase.com/docs/guides/getting-started/migrating-to-new-api-keys).

@@ -1,0 +1,47 @@
+{
+  "checked_at": "2026-11-26T09:09:07.602Z",
+  "sources": [
+    {
+      "code": "tips",
+      "name": "TIPS 투자·창업 프로그램",
+      "homepage_url": "https://jointips.or.kr",
+      "connection_note": "공식 TIPS 목록·상세 수집 · 서울 지역 서버 실행(해외 IP 제한 대응)",
+      "last_success_at": "2026-11-26T09:07:20.986198+00:00",
+      "last_error": null,
+      "source_records": 18
+    },
+    {
+      "code": "sbiz24",
+      "name": "소상공인24",
+      "homepage_url": "https://www.sbiz24.kr",
+      "connection_note": "소진공 공식 현재 주소의 연계 목록 1회 수집·두 출처 이력 저장 · 45초 대기·재시도",
+      "last_success_at": "2026-11-26T09:07:38.121137+00:00",
+      "last_error": null,
+      "source_records": 19
+    },
+    {
+      "code": "semas",
+      "name": "소상공인시장진흥공단",
+      "homepage_url": "https://www.semas.or.kr",
+      "connection_note": "소진공 공식 현재 주소의 연계 목록 1회 수집·두 출처 이력 저장 · 45초 대기·재시도",
+      "last_success_at": "2026-11-26T09:07:38.896091+00:00",
+      "last_error": null,
+      "source_records": 19
+    }
+  ],
+  "regional_worker": {
+    "name": "collect-tips",
+    "verified_region": "ap-northeast-2",
+    "received": 17
+  },
+  "checks": {
+    "tests_passed": 21,
+    "types_passed": true,
+    "unauthenticated_status": 401,
+    "publishable_key_status": 401,
+    "forged_key_status": 401,
+    "wrong_region_status": 503
+  },
+  "cause_diagnostic_run": 45787274187,
+  "collection_run": 45788689072
+}
