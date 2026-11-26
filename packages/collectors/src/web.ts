@@ -11,20 +11,27 @@ export const WEB_SOURCES={
  technopark:{name:'지역 테크노파크',url:'https://technopark.or.kr/www/linkBoard/list.do?mid=1012&type=P',category:'business',field:'기술'},
  tips:{name:'TIPS',url:'https://jointips.or.kr/contents/news/partner',category:'investment',field:'투자'},
  kvic:{name:'한국벤처투자',url:'https://www.kvic.or.kr/notice/kvic-notice/investment-project-notice',category:'investment',field:'투자'},
- sbiz24:{name:'소상공인시장진흥공단',url:'https://www.semas.or.kr/index.jsp',category:'small_business',field:'경영'},
- semas:{name:'소상공인시장진흥공단',url:'https://www.semas.or.kr/index.jsp',category:'small_business',field:'경영'},
+ sbiz24:{name:'소상공인시장진흥공단',url:'https://www.semas.or.kr/web/main/index.kmdc',category:'small_business',field:'경영'},
+ semas:{name:'소상공인시장진흥공단',url:'https://www.semas.or.kr/web/main/index.kmdc',category:'small_business',field:'경영'},
 } as const;
 export type WebSourceCode=keyof typeof WEB_SOURCES;
 interface Link {id:string;title:string;url:string;period?:string;agency?:string;created?:string;raw?:unknown;api?:string}
 const text=(v:string)=>v.replace(/\s+/g,' ').trim();
 const pause=()=>new Promise(resolve=>setTimeout(resolve,450));
 export class WebCollectionError extends Error{constructor(public code:string){super(code);}}
-async function request(url:string,options?:RequestInit):Promise<string>{
+async function request(url:string,options?:RequestInit,timeoutMs=20000):Promise<string>{
  const u=new URL(url);if(u.protocol!=='https:'||u.username||u.password)throw new WebCollectionError('UNSAFE_SOURCE_URL');
  const allowedHosts=['ntis.go.kr','smtech.go.kr','nipa.kr','kocca.kr','creativekorea.or.kr','technopark.or.kr','jointips.or.kr','kvic.or.kr','semas.or.kr','sbiz24.kr','btp.or.kr','dgtp.or.kr','gntp.or.kr','ctp.or.kr','gtp.or.kr','gjtp.or.kr','itp.or.kr','djtp.or.kr','utp.or.kr','sjtp.or.kr','gwtp.or.kr','cbtp.or.kr','jbtp.or.kr','jntp.or.kr','gbtp.or.kr','jejutp.or.kr','ptp.or.kr','gdtp.or.kr','wtp.or.kr'];
  allowedHosts.push('sba.seoul.kr');
  if(!allowedHosts.some(host=>u.hostname===host||u.hostname.endsWith('.'+host)))throw new WebCollectionError('UNVERIFIED_SOURCE_HOST');
- for(let n=0;n<3;n++){try{const r=await fetch(u,{...options,headers:{'User-Agent':'WithBizAI/0.1 (+https://github.com/Choongsik-Yoo/WithBiz)',...options?.headers},signal:AbortSignal.timeout(20000)});if(!r.ok){if((r.status===429||r.status>=500)&&n<2){await new Promise(x=>setTimeout(x,1000*(n+1)));continue;}throw new WebCollectionError('HTTP_'+r.status);}const bytes=await r.arrayBuffer();if(bytes.byteLength>8_000_000)throw new WebCollectionError('PAGE_TOO_LARGE');return new TextDecoder(/charset\s*=\s*euc-kr/i.test(r.headers.get('content-type')??'')?'euc-kr':'utf8').decode(bytes);}catch(e){if(e instanceof WebCollectionError)throw e;if(n===2)throw new WebCollectionError('NETWORK_OR_TIMEOUT');await pause();}}
+ for(let n=0;n<3;n++){
+  try{
+   const r=await fetch(u,{...options,headers:{'User-Agent':'WithBizAI/0.1 (+https://github.com/Choongsik-Yoo/WithBiz)',...options?.headers},signal:AbortSignal.timeout(timeoutMs)});
+   if(!r.ok){if((r.status===429||r.status>=500)&&n<2){await new Promise(x=>setTimeout(x,1000*2**n));continue;}throw new WebCollectionError('HTTP_'+r.status);}
+   const bytes=await r.arrayBuffer();if(bytes.byteLength>8_000_000)throw new WebCollectionError('PAGE_TOO_LARGE');
+   return new TextDecoder(/charset\s*=\s*euc-kr/i.test(r.headers.get('content-type')??'')?'euc-kr':'utf8').decode(bytes);
+  }catch(e){if(e instanceof WebCollectionError)throw e;if(n===2)throw new WebCollectionError('NETWORK_OR_TIMEOUT');await new Promise(x=>setTimeout(x,1000*2**n));}
+ }
  throw new WebCollectionError('FETCH_FAILED');
 }
 function httpsUrl(value:string,base:string):string|null{try{const u=new URL(value.replace(/;jsessionid=[^?&#/]*/gi,''),base);if(u.protocol==='http:')u.protocol='https:';return u.protocol==='https:'&&!u.username&&!u.password?u.toString():null;}catch{return null;}}
@@ -74,7 +81,7 @@ export function createWebCollector(code:WebSourceCode):Collector{
   // Latest official listing per source; bounded crawl never recursively follows arbitrary URLs.
   if(page>1)return {records:[],total:0};let links:Link[]=[];
   if(code==='ccei'){const body=await request('https://ccei.creativekorea.or.kr/service/business_list.json',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams({pn:'1',sPtime:'now',pagePerContents:String(Math.min(size,30))}).toString()});const j=JSON.parse(body);if(!Array.isArray(j.result?.list))throw new WebCollectionError('INVALID_CCEI_SCHEMA');links=j.result.list.map((r:Record<string,string>)=>({id:String(r.SEQ),title:r.PROGRAM_TITLE,url:`https://ccei.creativekorea.or.kr/service/business_view.do?seq=${r.SEQ}`,agency:`${r.CD_NM2} 창조경제혁신센터`,period:`${r.C_SDATE} ~ ${r.C_EDATE}`,created:r.REG_DATE?.slice(0,10),raw:r}));}
-  else links=parseWebList(code,await request(config.url));
+  else links=parseWebList(code,await request(config.url,undefined,code==='sbiz24'||code==='semas'?45000:20000));
   if(!links.length)throw new WebCollectionError('ZERO_RECORDS_OR_CHANGED_SCHEMA');const records:Record<string,unknown>[]=[];
   for(const link of links.slice(0,Math.min(size,30))){await pause();let summary='',detailState='complete',period=link.period??'';let attachments:{name:string;url:string}[]=[];
    // SEMAS publishes the official Sbiz24 announcement index; no private or protected endpoint is used.

@@ -1,5 +1,8 @@
 name: Collect official announcements
 on:
+  push:
+    branches: [main]
+    paths: ['jobs/daily-collect.ts', 'jobs/tips-regional.ts', 'packages/collectors/**', '.github/workflows/collect.yml']
   schedule:
     - cron: '0 21 * * *'
   workflow_dispatch:
@@ -11,11 +14,12 @@ concurrency:
 jobs:
   collect:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       max-parallel: 3
       matrix:
-        source: [mss, ntis, smtech, nipa, kocca, ccei, technopark, tips, kvic, sbiz24, semas, sba]
+        source: [mss, ntis, smtech, nipa, kocca, ccei, technopark, tips, kvic, sbiz24, sba]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
