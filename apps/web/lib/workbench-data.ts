@@ -13,7 +13,8 @@ export async function uploadDocument(userId:string,file:File,projectId:string|nu
  const id=crypto.randomUUID(),name=file.name.slice(0,300),path=`${userId}/${id}/${name.replace(/[^a-zA-Z0-9._-]/g,'_')}`;
  const mime=/\.pdf$/i.test(name)?'application/pdf':/\.hwpx$/i.test(name)?'application/zip':/\.png$/i.test(name)?'image/png':'image/jpeg';
  const {error}=await supabase.from('work_documents').insert({id,owner_id:userId,project_id:projectId,name,file_path:path,purpose,file_size:file.size,version_label:versionLabel});if(error)throw Error('문서 등록에 실패했습니다.');
- const result=await supabase.storage.from('work-documents').upload(path,file,{contentType:mime,upsert:false});if(result.error){await supabase.from('work_documents').delete().eq('id',id);throw Error('파일 업로드에 실패했습니다. 다시 시도해 주세요.');}return id;
+ // Storage sends Blob/File as a multipart part; browser-specific File.type can override the option.
+ const result=await supabase.storage.from('work-documents').upload(path,new Blob([file],{type:mime}),{contentType:mime,upsert:false});if(result.error){await supabase.from('work_documents').delete().eq('id',id);throw Error('파일 업로드에 실패했습니다. 다시 시도해 주세요.');}return id;
 }
 export async function getWorkDocument(id:string){const {data,error}=await supabase.from('work_documents').select('*').eq('id',id).single();if(error)throw Error('문서를 불러오지 못했습니다.');return data as WorkDocument;}
 export async function downloadWorkDocument(d:WorkDocument){const {data,error}=await supabase.storage.from('work-documents').download(d.file_path);if(error||!data)throw Error('파일을 열지 못했습니다. 접근 권한과 연결 상태를 확인하세요.');return data;}
