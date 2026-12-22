@@ -6,6 +6,8 @@
 
 실행 앱: https://choongsik-yoo.github.io/WithBiz/
 
+사용자 안내: [최신 사용법 파일](docs/사용법.md) · [브라우저용 사용법·인쇄/PDF 저장](https://choongsik-yoo.github.io/WithBiz/usage.html). 현재 상단 업무 탭, 우측 공고·사업 상세, 지원분야·지역·키워드 복수 선택, 문서 OCR 및 사업계획서 작업본 사용법을 포함한다.
+
 Next.js 정적 앱 + GitHub Pages + Supabase 인증/DB 구조로 구현했다. Node.js 24에서 `npm ci`, `npm run dev`로 실행한다. `npm run typecheck`, `npm test`, `npm run build`로 검증한다. Pages 빌드는 `NEXT_PUBLIC_BASE_PATH=/WithBiz`를 설정하며 출력은 `apps/web/out`이다.
 
 공고 검색·필터·상세·지도·관심/메모·달력·기업 프로필·조건 기반 추천·알림 설정 저장을 제공한다. 공식 MSS 공고 1,420건을 초기 저장했다. `.github/workflows`에서 테스트/배포와 매일 한국 시간 06:00 수집을 수행한다. 비밀키는 GitHub 암호화 Secrets로 주입한다.
