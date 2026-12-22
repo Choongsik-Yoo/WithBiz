@@ -1,0 +1,9 @@
+import {describe,it,expect} from 'vitest';
+import {analyzeDocument,deadlineInputToIso,isoToDeadlineInput,planTemplate,type DocumentPage} from '../packages/shared/src/workbench';
+describe('workbench source analysis and deadlines',()=>{
+ it('stores Korean deadline time independently of the execution host timezone',()=>{expect(deadlineInputToIso('2027-01-06T16:00')).toBe('2027-01-06T07:00:00.000Z');expect(isoToDeadlineInput('2027-01-05T15:00:00Z')).toBe('2027-01-06T00:00');expect(deadlineInputToIso('')).toBeNull();});
+ it('rejects invented invalid dates rather than rolling over to another day',()=>{expect(()=>deadlineInputToIso('2027-02-30T18:00')).toThrow();expect(()=>deadlineInputToIso('2027-01-06')).toThrow();});
+ it('keeps preference separate from mandatory eligibility and preserves page citations',()=>{const p:DocumentPage[]=[{page:4,label:'PDF 4쪽',method:'text',text:'지역 기업 가점 부여\n서울 소재 기업 우대\n지원대상: 국내 중소기업\n신청 자격은 공고 기준일 확인'}];const f=analyzeDocument(p);expect(f.some(x=>x.kind==='preference'&&x.verdict==='reference')).toBe(true);expect(f.some(x=>x.kind==='required')).toBe(true);expect(f.every(x=>x.page===4&&x.label==='PDF 4쪽')).toBe(true);expect(f.map(x=>x.verdict)).not.toContain('met');expect(f.map(x=>x.verdict)).not.toContain('unmet');});
+ it('does not report eligibility as met when no conditions were found',()=>{expect(analyzeDocument([{page:1,label:'1쪽',method:'ocr',text:'이미지 안내 포스터입니다.'}])).toEqual([]);});
+ it('builds a writing template using actual evidence, not fabricated performance or budgets',()=>{const f=analyzeDocument([{page:3,label:'PDF 3쪽',method:'text',text:'지원 한도: 최대 1천만원\n자부담 20%\n평가항목: 수행 역량과 실행 계획'}]);const plan=planTemplate('테스트 사업','테스트 기업',f);expect(plan).toContain('PDF 3쪽');expect(plan).toContain('자부담 20%');expect(plan).not.toContain('매출 10억원');expect(plan).toContain('산출 근거');});
+});

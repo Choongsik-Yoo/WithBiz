@@ -1,0 +1,10 @@
+import fs from 'node:fs/promises';import path from 'node:path';
+import {fileURLToPath} from 'node:url';process.chdir(fileURLToPath(new URL('..',import.meta.url)));
+const base='apps/web/public/vendor';await fs.mkdir(base,{recursive:true});
+await fs.copyFile('node_modules/pdfjs-dist/build/pdf.worker.min.mjs',path.join(base,'pdf.worker.min.mjs'));
+await fs.cp('node_modules/pdfjs-dist/cmaps',path.join(base,'cmaps'),{recursive:true});await fs.cp('node_modules/pdfjs-dist/standard_fonts',path.join(base,'standard_fonts'),{recursive:true});
+await fs.copyFile('node_modules/tesseract.js/dist/worker.min.js',path.join(base,'ocr-worker.min.js'));
+await fs.copyFile('node_modules/pdfjs-dist/LICENSE',path.join(base,'pdf-license.txt'));
+await fs.copyFile('node_modules/tesseract.js/LICENSE.md',path.join(base,'ocr-license.txt'));
+await fs.mkdir(path.join(base,'ocr-core'),{recursive:true});for(const name of await fs.readdir('node_modules/tesseract.js-core'))if(/\.wasm(?:\.js)?$/.test(name))await fs.copyFile(path.join('node_modules/tesseract.js-core',name),path.join(base,'ocr-core',name));
+console.log('Prepared local PDF and OCR worker assets.');

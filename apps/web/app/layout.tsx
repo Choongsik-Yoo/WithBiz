@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
+import './workbench.css';
 import { config } from '@/lib/config';
 export const metadata: Metadata = {
   title: 'WithBiz AI | 정부지원사업 매칭 플랫폼',

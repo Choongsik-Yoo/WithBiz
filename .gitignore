@@ -13,3 +13,4 @@ test-results/
 playwright-report/
 docs/verification/*round*.mjs
 scripts/private/
+apps/web/public/vendor/
