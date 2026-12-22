@@ -1,0 +1,10 @@
+'use client';
+import {useState} from 'react';
+import {FIELDS,REGIONS} from '@withbiz/shared';
+import {filterValues,encodeFilter,toggleFilter} from '../../../packages/shared/src/catalog-filters';
+
+export function MultiFilters({field,region,q,onChange}:{field:string;region:string;q:string;onChange:(patch:{field?:string;region?:string;q?:string})=>void}){
+ const [draft,setDraft]=useState('');const keywords=filterValues(q);
+ function add(){const word=draft.trim().slice(0,100);if(!word||keywords.length>=30)return;onChange({q:encodeFilter([...keywords,word])});setDraft('');}
+ return <div className="multi-filters"><fieldset><legend>지원 분야 <small>복수 선택</small></legend><div className="multi-chips">{FIELDS.map(item=><button type="button" key={item} aria-pressed={filterValues(field).includes(item)} onClick={()=>onChange({field:toggleFilter(field,item)})}>{item}</button>)}</div>{field?<button className="text-button filter-clear" onClick={()=>onChange({field:''})}>분야 선택 해제</button>:null}</fieldset><fieldset><legend>지역 <small>복수 선택</small></legend><div className="multi-chips">{['전국',...REGIONS].map(item=><button type="button" key={item} aria-pressed={filterValues(region).includes(item)} onClick={()=>onChange({region:toggleFilter(region,item)})}>{item}</button>)}</div>{region?<button className="text-button filter-clear" onClick={()=>onChange({region:''})}>지역 선택 해제</button>:null}</fieldset><fieldset><legend>키워드 <small>하나라도 포함</small></legend><div className="keyword-editor"><div className="keyword-tags">{keywords.map(word=><span key={word}>{word}<button type="button" aria-label={`${word} 키워드 삭제`} onClick={()=>onChange({q:encodeFilter(keywords.filter(w=>w!==word))})}>×</button></span>)}</div><input aria-label="추가할 키워드" maxLength={100} value={draft} onChange={e=>setDraft(e.target.value)} placeholder="입력 후 Enter" onKeyDown={e=>{if(e.key==='Enter'&&!e.nativeEvent.isComposing){e.preventDefault();add();}}}/><button type="button" className="keyword-add" disabled={!draft.trim()||keywords.length>=30} onClick={add}>추가</button></div><p className="small muted">같은 항목은 하나라도 일치하면 포함합니다. 분야·지역·키워드는 함께 적용합니다.</p></fieldset></div>;
+}

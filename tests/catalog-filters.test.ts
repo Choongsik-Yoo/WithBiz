@@ -1,0 +1,9 @@
+import {describe,it,expect} from 'vitest';
+import {filterValues,encodeFilter,toggleFilter,matchesMultiFilters} from '../packages/shared/src/catalog-filters';
+const a={title:'스마트 AI 바우처',agency:'서울시',operator:null,fields:['기술'],regions:['서울']};
+describe('multi-select announcement filters',()=>{
+ it('uses OR inside groups and AND across groups',()=>{expect(matchesMultiFilters(a,{q:encodeFilter(['수출','AI']),field:encodeFilter(['기술','인력']),region:encodeFilter(['서울','경기'])})).toBe(true);expect(matchesMultiFilters(a,{q:encodeFilter(['AI']),field:encodeFilter(['수출']),region:''})).toBe(false);expect(matchesMultiFilters(a,{q:encodeFilter(['디지털','AX']),field:'',region:''})).toBe(false);});
+ it('keeps nationwide announcements with local selections and supports nationwide only',()=>{expect(matchesMultiFilters({...a,regions:['전국']},{q:'',field:'',region:encodeFilter(['서울','경기'])})).toBe(true);expect(matchesMultiFilters(a,{q:'',field:'',region:'전국'})).toBe(false);expect(matchesMultiFilters(a,{q:'',field:'',region:'경기'},true)).toBe(true);});
+ it('supports old URLs and round-trips multiple values including punctuation',()=>{expect(filterValues('서울')).toEqual(['서울']);const values=['AI, DX','바우처','AI, DX'];expect(filterValues(new URLSearchParams(new URLSearchParams({q:encodeFilter(values)}).toString()).get('q')!)).toEqual(['AI, DX','바우처']);expect(filterValues(toggleFilter(encodeFilter(['서울','경기']),'서울'))).toEqual(['경기']);expect(toggleFilter('서울','서울')).toBe('');expect(filterValues('[invalid')).toEqual(['[invalid']);});
+ it('does not interpret keywords as regex and handles case and empty filters',()=>{expect(matchesMultiFilters(a,{q:'ai',field:'',region:''})).toBe(true);expect(matchesMultiFilters(a,{q:'.*',field:'',region:''})).toBe(false);expect(matchesMultiFilters(a,{q:'',field:'',region:''})).toBe(true);});
+});
