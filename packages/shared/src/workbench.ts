@@ -16,11 +16,12 @@ export function analyzeDocument(pages:DocumentPage[]):DocumentFinding[]{
  const rules:[FindingKind,RegExp][]=[['exclusion',/제외\s*대상|신청\s*불가|지원\s*제외|참여\s*제한|지원할 수 없/],['preference',/가점|우대|우선\s*지원/],['documents',/제출\s*서류|구비\s*서류|사업자등록증|납세\s*증명|재무제표|제출.*(?:증명서|확인서)/],['evaluation',/평가\s*항목|평가\s*기준|배점|선정\s*평가|심사\s*기준/],['funding',/자부담|지원\s*한도|지원\s*규모|정부\s*지원금|민간\s*부담|지원\s*금액/],['deadline',/접수\s*기간|신청\s*기간|접수\s*마감|제출\s*기한/],['required',/지원\s*대상|신청\s*자격|신청\s*대상|참여\s*자격|신청.*(?:소재|업력|매출|이내|이상)/]];
  const findings:DocumentFinding[]=[];
  for(const page of pages){const lines=page.text.split(/\n+/).map(s=>s.trim()).filter(Boolean);for(let i=0;i<lines.length;i++){
-  const line=lines[i];const match=rules.find(([,re])=>re.test(line));if(!match)continue;
+  const line=lines[i];const matches=rules.filter(([,re])=>re.test(line));
+  for(const match of matches){if(match[0]==='required'&&matches.some(([kind])=>kind==='preference'||kind==='exclusion'))continue;
   // Capture adjacent source lines without interpreting table/form entries as confirmed eligibility.
   const quote=lines.slice(Math.max(0,i-1),Math.min(lines.length,i+3)).join('\n').slice(0,1200);if(findings.some(f=>f.page===page.page&&f.kind===match[0]&&f.quote===quote))continue;
   findings.push({id:`${page.page}-${i}-${match[0]}`,kind:match[0],page:page.page,label:page.label,quote,verdict:match[0]==='preference'?'reference':'review',reason:match[0]==='preference'?'우대·가점은 필수 신청 조건과 구분해 검토하세요.':'원문에서 찾은 검토 후보입니다. 참여 역할·기준일·표의 문맥을 확인하세요.'});if(findings.length>=150)return findings;
- }}return findings;
+ }}}return findings;
 }
 export function planTemplate(title:string,companyName:string,findings:DocumentFinding[]):string {
  const evidence=(kind:FindingKind)=>findings.filter(f=>f.kind===kind).slice(0,4).map(f=>`- ${f.label}: ${f.quote.replace(/\n/g,' ').slice(0,250)}`).join('\n')||'- 공고문에서 확인 후 작성';
