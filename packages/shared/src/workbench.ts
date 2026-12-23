@@ -2,7 +2,7 @@ export const PROJECT_STATUSES={review:'검토 중',preparing:'준비 중',intern
 export const PARTICIPATION_ROLES={beneficiary:'지원받는 기업',supplier:'공급·수행 기업',consortium:'공동·컨소시엄 참여'} as const;
 export const DOCUMENT_PURPOSES={notice:'공고문',plan:'사업계획서',receipt:'접수증',evidence:'증빙서류',supplement:'보완자료'} as const;
 export const DEFAULT_TASKS=['공고문과 세부사업 확인','신청 자격 검토','지원금·자부담 확인','평가항목·작성 양식 확인','사업계획서 작성','필수 서류 준비','내부 검토·보완','온라인 제출·접수 확인'];
-export interface WorkProject {id:string;owner_id:string;company_id:string|null;announcement_id:string|null;parent_project_id:string|null;title:string;status:keyof typeof PROJECT_STATUSES;participation_role:keyof typeof PARTICIPATION_ROLES;deadline_at:string|null;deadline_note:string;next_action:string;notes:string;submitted_at:string|null;receipt_number:string;plan_text:string;version:number;created_at:string;updated_at:string}
+export interface WorkProject {id:string;owner_id:string;assignee_email:string|null;company_id:string|null;announcement_id:string|null;parent_project_id:string|null;title:string;status:keyof typeof PROJECT_STATUSES;participation_role:keyof typeof PARTICIPATION_ROLES;deadline_at:string|null;deadline_note:string;next_action:string;notes:string;submitted_at:string|null;receipt_number:string;plan_text:string;version:number;created_at:string;updated_at:string}
 export interface WorkTask {id:string;owner_id:string;project_id:string;title:string;done:boolean;due_on:string|null;assignee:string;position:number}
 export interface WorkEvent {id:string;project_id:string;action:string;created_at:string;details:Record<string,string>}
 export interface DocumentPage {page:number;label:string;text:string;method:'text'|'ocr'}

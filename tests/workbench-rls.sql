@@ -24,14 +24,14 @@ insert into storage.objects(bucket_id,name,owner_id) values('work-documents',cur
 set local role authenticated;
 select set_config('request.jwt.claims',jsonb_build_object('sub',current_setting('withbiz.wb'),'session_id',current_setting('withbiz.wb'),'role','authenticated','amr','[{"method":"oauth"}]'::jsonb)::text,true);
 do $$begin
- if exists(select 1 from public.work_projects where id=current_setting('withbiz.wp')::uuid) or exists(select 1 from public.work_tasks where project_id=current_setting('withbiz.wp')::uuid) or exists(select 1 from public.work_documents where id=current_setting('withbiz.wd')::uuid) or exists(select 1 from public.work_events where project_id=current_setting('withbiz.wp')::uuid) then raise exception 'CROSS_ACCOUNT_DATA_LEAK';end if;
- if exists(select 1 from storage.objects where bucket_id='work-documents' and name like current_setting('withbiz.wa')||'/%') then raise exception 'CROSS_ACCOUNT_FILE_LEAK';end if;
- begin insert into public.work_tasks(project_id,title) values(current_setting('withbiz.wp')::uuid,'forged');raise exception 'CROSS_PROJECT_TASK_ACCEPTED';exception when foreign_key_violation then null;end;
+ if not exists(select 1 from public.work_projects where id=current_setting('withbiz.wp')::uuid) or not exists(select 1 from public.work_tasks where project_id=current_setting('withbiz.wp')::uuid) or not exists(select 1 from public.work_documents where id=current_setting('withbiz.wd')::uuid) or not exists(select 1 from public.work_events where project_id=current_setting('withbiz.wp')::uuid) then raise exception 'APPROVED_TEAM_SHARING_MISSING';end if;
+ if not exists(select 1 from storage.objects where bucket_id='work-documents' and name like current_setting('withbiz.wa')||'/%') then raise exception 'TEAM_FILE_ACCESS_MISSING';end if;
+ insert into public.work_tasks(project_id,title) values(current_setting('withbiz.wp')::uuid,'colleague task');
 end $$;
 set local role postgres;
 update private.allowed_users set is_active=false where email='withbiz-work-a-fixture@gmail.com';
 set local role authenticated;
 select set_config('request.jwt.claims',jsonb_build_object('sub',current_setting('withbiz.wa'),'session_id',current_setting('withbiz.wa'),'role','authenticated','amr','[{"method":"oauth"}]'::jsonb)::text,true);
 do $$begin if exists(select 1 from public.work_documents where id=current_setting('withbiz.wd')::uuid) or exists(select 1 from storage.objects where bucket_id='work-documents' and name like current_setting('withbiz.wa')||'/%') then raise exception 'REVOKED_ACCESS';end if;end $$;
-select 'PASS: own CRUD, atomic tasks, immutable audit, receipt validation, optimistic version, cross-account and file isolation, forged task denial, revocation' as result;
+select 'PASS: own CRUD, atomic tasks, immutable audit, receipt validation, optimistic version, approved team and linked file sharing, revocation' as result;
 rollback;

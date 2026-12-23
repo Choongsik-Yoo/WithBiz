@@ -16,12 +16,13 @@ export async function getAnnouncement(id:string):Promise<Announcement> {
   if(error||!data)throw new Error('공고를 찾을 수 없거나 공개가 중지되었습니다.');return data as Announcement;
 }
 export async function getSources():Promise<Source[]> {const {data,error}=await supabase.from('sources').select('*').order('code');if(error)throw new Error('출처 정보를 불러오지 못했습니다.');return data??[];}
-export interface MemberData {companies:Company[];bookmarks:Bookmark[];settings:NoticeSettings|null;role:string;matches:MatchResult[]}
+export interface TeamBookmark {announcement_id:string;added_by:string;memo:string;assignee_email:string|null;version:number;created_at:string;updated_at:string}
+export interface MemberData {companies:Company[];bookmarks:TeamBookmark[];settings:NoticeSettings|null;role:string;matches:MatchResult[]}
 export interface MatchResult {company_id:string;announcement_id:string;company_version:number;announcement_revision:number;score:number|null;reasons:string[];unknown_conditions:string[];created_at:string;excluded:boolean}
 export async function getMember(userId:string):Promise<MemberData> {
   const [c,b,s,r,m]=await Promise.all([
     supabase.from('companies').select('*').eq('owner_id',userId).order('updated_at',{ascending:false}),
-    supabase.from('bookmarks').select('*').eq('user_id',userId),
+    supabase.from('team_bookmarks').select('*').eq('is_saved',true),
     supabase.from('notification_settings').select('*').eq('user_id',userId).maybeSingle(),
     supabase.rpc('my_role'),
     supabase.from('match_results').select('*'),
@@ -34,10 +35,7 @@ export async function saveCompany(input:CompanyInput,id?:string,version?:number)
   if(error)throw new Error(error.message.includes('VERSION_CONFLICT')?'다른 창에서 수정한 내용이 있습니다. 새로고침 후 저장하세요.':'기업 정보 저장에 실패했습니다. 입력값과 로그인 상태를 확인하세요.');
   return data;
 }
-export async function setBookmark(userId:string,announcementId:string,save:boolean) {
-  const q=save?supabase.from('bookmarks').upsert({user_id:userId,announcement_id:announcementId},{onConflict:'user_id,announcement_id',ignoreDuplicates:true}):supabase.from('bookmarks').delete().eq('user_id',userId).eq('announcement_id',announcementId);
-  const {error}=await q;if(error)throw new Error('관심 공고 저장에 실패했습니다. 다시 시도해 주세요.');
-}
-export async function saveMemo(userId:string,announcementId:string,memo:string) {const {error}=await supabase.from('bookmarks').update({memo}).eq('user_id',userId).eq('announcement_id',announcementId);if(error)throw new Error('메모를 저장하지 못했습니다.');}
+export async function setBookmark(userId:string,announcementId:string,save:boolean) {const {error}=await supabase.rpc('set_team_bookmark',{p_announcement:announcementId,p_saved:save});if(error)throw Error('공유 관심공고 변경에 실패했습니다.');}
+export async function saveMemo(userId:string,announcementId:string,memo:string,version:number) {const {data,error}=await supabase.from('team_bookmarks').update({memo}).eq('announcement_id',announcementId).eq('version',version).select('version').maybeSingle();if(error)throw Error('공유 메모 저장에 실패했습니다.');if(!data)throw Error('다른 구성원이 먼저 수정했습니다. 최신 내용을 확인하세요.');}
 export async function saveNoticeSettings(settings:NoticeSettings) {const {error}=await supabase.from('notification_settings').upsert(settings);if(error)throw new Error('알림 설정을 저장하지 못했습니다.');}
 export async function getNotifications() {const {data,error}=await supabase.from('notifications').select('id,status,kind,delivery_date,sent_at,last_error_code').order('created_at',{ascending:false}).limit(20);if(error)throw new Error('알림 이력을 불러오지 못했습니다.');return data??[];}
