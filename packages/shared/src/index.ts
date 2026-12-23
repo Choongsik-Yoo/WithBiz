@@ -31,8 +31,9 @@ export type Company = CompanyInput & {id:string;owner_id:string;profile_version:
 export interface Bookmark { user_id:string;announcement_id:string;memo:string;created_at:string;updated_at:string }
 export interface Source {code:string;name:string;homepage_url:string;priority:number;scope:string;connection_note:string;is_active:boolean;last_success_at:string|null;last_error:string|null}
 export interface NoticeSettings {user_id:string;email_enabled:boolean;deadline_offsets:number[];weekly_enabled:boolean;change_enabled:boolean}
+const kstDateFormatter=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'});
 export function kstDate(now:Date=new Date()):string {
-  const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now);
+  const parts=kstDateFormatter.formatToParts(now);
   const get=(key:string)=>parts.find(p=>p.type===key)!.value;
   return `${get('year')}-${get('month')}-${get('day')}`;
 }
