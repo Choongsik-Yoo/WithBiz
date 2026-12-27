@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import {hasClosedTitle} from './text-match';
 export const REGIONS = ['서울','부산','대구','인천','광주','대전','울산','세종','경기','강원','충북','충남','전북','전남','경북','경남','제주'] as const;
 export const FIELDS = ['금융','기술','인력','수출','내수','창업','경영','투자','교육','기타'] as const;
 export const CATEGORIES = { startup:'창업', business:'기업지원', rnd:'R&D', investment:'투자', small_business:'소상공인' } as const;
@@ -45,7 +46,8 @@ export function daysUntil(end:string|null,today=kstDate()):number|null {
   if(!end||!isValidDate(end)||!isValidDate(today))return null;
   return Math.round((Date.parse(end+'T00:00:00Z')-Date.parse(today+'T00:00:00Z'))/86400000);
 }
-export function announcementStatus(a:Pick<Announcement,'apply_start'|'apply_end'|'apply_end_at'|'deadline_kind'>,now:Date=new Date()):AnnouncementStatus {
+export function announcementStatus(a:Pick<Announcement,'apply_start'|'apply_end'|'apply_end_at'|'deadline_kind'>&{title?:string},now:Date=new Date()):AnnouncementStatus {
+  if(hasClosedTitle(a.title))return 'closed';
   const today=kstDate(now), d=daysUntil(a.apply_end,today);
   if(a.apply_end_at&&Date.parse(a.apply_end_at)<=now.getTime())return 'closed';
   if(d!==null&&d<0)return 'closed';
@@ -53,7 +55,8 @@ export function announcementStatus(a:Pick<Announcement,'apply_start'|'apply_end'
   if(d!==null)return d<=7?'closing':'open';
   return a.deadline_kind==='open'||a.deadline_kind==='budget_exhausted'?'open':'unknown';
 }
-export function dday(a:Pick<Announcement,'apply_end'|'deadline_kind'>,today=kstDate()):string {
+export function dday(a:Pick<Announcement,'apply_end'|'deadline_kind'>&{title?:string},today=kstDate()):string {
+  if(hasClosedTitle(a.title))return '마감';
   const d=daysUntil(a.apply_end,today);
   if(d===null)return a.deadline_kind==='open'?'상시':a.deadline_kind==='budget_exhausted'?'예산 소진 시':'마감일 미정';
   return d<0?'마감':d===0?'오늘 마감':`D-${d}`;

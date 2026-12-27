@@ -1,3 +1,4 @@
+import {cleanCatalogAgency} from '../../../packages/shared/src/catalog-cleanup';
 import { supabase } from './supabase';
 import type {Announcement,Bookmark,Company,CompanyInput,Source,NoticeSettings} from '@withbiz/shared';
 const listColumns='id,canonical_key,title,agency,operator,category,fields,regions,region_estimated,apply_start,apply_end,apply_end_at,deadline_kind,deadline_text,source_code,source_url,collected_at,source_created_at,source_updated_at,updated_at,revision,visibility,ai_model';
@@ -8,14 +9,14 @@ async function fetchCatalog(withSummary:boolean):Promise<Announcement[]> {
   for(let page=0;page<20;page++){
     const {data,error}=await supabase.from('announcements').select(withSummary?listColumns+',summary_text':listColumns).eq('visibility','published').order('source_created_at',{ascending:false,nullsFirst:false}).order('id').range(page*500,page*500+499);
     if(error)throw new Error('공고를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.');
-    all.push(...(data??[]) as unknown as Announcement[]);
+    all.push(...((data??[]) as unknown as Announcement[]).map(cleanCatalogAgency));
     if(!data||data.length<500)return all;
   }
   throw new Error('목록이 너무 큽니다. 서버 검색 연결이 필요합니다.');
 }
 export async function getAnnouncement(id:string):Promise<Announcement> {
   const {data,error}=await supabase.from('announcements').select('*').eq('id',id).eq('visibility','published').single();
-  if(error||!data)throw new Error('공고를 찾을 수 없거나 공개가 중지되었습니다.');return data as Announcement;
+  if(error||!data)throw new Error('공고를 찾을 수 없거나 공개가 중지되었습니다.');return cleanCatalogAgency(data as Announcement);
 }
 export async function getSources():Promise<Source[]> {const {data,error}=await supabase.from('sources').select('*').order('code');if(error)throw new Error('출처 정보를 불러오지 못했습니다.');return data??[];}
 export interface TeamBookmark {announcement_id:string;added_by:string;memo:string;assignee_email:string|null;version:number;created_at:string;updated_at:string}

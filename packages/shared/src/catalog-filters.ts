@@ -1,4 +1,5 @@
 import type {Announcement} from './index';
+import {matchesKeyword} from './text-match';
 
 // JSON arrays keep multi-selection unambiguous in URL values; accept old single-value links.
 export function filterValues(value:string):string[]{
@@ -13,7 +14,7 @@ export function createMultiFilterMatcher(filters:{q:string;field:string;region:s
  const includeNational=regions.some(region=>region!=='전국');
  return (a:Pick<Announcement,'title'|'agency'|'operator'|'fields'|'regions'>):boolean=>{
   const text=words.length?`${a.title} ${a.agency} ${a.operator??''} ${a.fields.join(' ')}`.toLocaleLowerCase():'';
-  return (!words.length||words.some(word=>text.includes(word)))&&(!fields.length||fields.some(field=>a.fields.includes(field)))&&(ignoreRegion||!regions.length||regions.some(region=>a.regions.includes(region))||includeNational&&a.regions.includes('전국'));
+  return (!words.length||words.some(word=>matchesKeyword(text,word)))&&(!fields.length||fields.some(field=>a.fields.includes(field)))&&(ignoreRegion||!regions.length||regions.some(region=>a.regions.includes(region))||includeNational&&a.regions.includes('전국'));
  };
 }
 export function matchesMultiFilters(a:Pick<Announcement,'title'|'agency'|'operator'|'fields'|'regions'>,filters:{q:string;field:string;region:string},ignoreRegion=false):boolean{

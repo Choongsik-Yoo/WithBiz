@@ -14,7 +14,7 @@ const sectors:Sector[]=[
  {id:'content',label:'출판·영상·콘텐츠',codes:c=>(c.startsWith('58')&&!c.startsWith('582'))||prefix('5821','59','60','90','91')(c),words:/방송콘텐츠|콘텐츠(?:해외유통|수출)|콘텐츠.{0,8}(?:기업|업체|제작사|스타트업)|출판|방송사|영상\s*제작|애니메이션|영화\s*제작|공연\s*기획|게임\s*기업/},
  {id:'medical',label:'의약·의료',codes:prefix('21','27','86'),words:/의약|의료|병원|제약|바이오/},
  {id:'construction',label:'건설',codes:prefix('41','42'),words:/건설업|건설기업|건설업체|건설\s*공사/},
- {id:'logistics',label:'운송·물류',codes:prefix('49','50','51','52','53'),words:/물류|운송업|운수업|해운|택배/},
+ {id:'logistics',label:'운송·물류',codes:prefix('49','50','51','52','53'),words:/물류\s*(?:기업|업체|사업자)|운송업|운수업|해운업|택배업/},
 ];
 export interface IndustryRelevance{tier:number;label:string;reason:string;evidence:string;excluded:boolean;companyIndustries:string[]}
 export function companyIndustries(company:Pick<CompanyInput,'ksic_codes'>):string[]{
@@ -26,16 +26,20 @@ const digital=/컴퓨터|소프트웨어|디지털|스마트|인공지능|데이
 const supplier=/공급\s*(?:기업|업체|기관|사)|수행\s*(?:기업|업체|기관|사)|솔루션\s*(?:기업|업체)|솔루션.{0,15}(?:보유|개발|공급).{0,10}기업|개발\s*(?:기업|업체)|컨소시엄/i;
 const general=/전\s*업종|업종\s*무관|업종\s*제한\s*없|모든\s*(?:업종|기업)|전\s*산업/;
 const clean=(value:string)=>value.replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();
+export function targetText(a:Pick<Announcement,'summary_text'>):string{
+ const summary=(a.summary_text??'').replace(/<br\s*\/?>|<\/p>/gi,'\n').replace(/<[^>]*>/g,' ');
+ return summary.match(/(?:지원\s*대상|신청\s*대상|모집\s*대상|참여\s*대상|신청\s*자격)\s*[:：]?\s*([^☞\n]{5,300})/)?.[1]??summary.match(/☞\s*([^☞\n]{5,300})/)?.[1]??'';
+}
 export function assessIndustry(company:CompanyInput,a:Pick<Announcement,'title'|'summary_text'>):IndustryRelevance{
- const title=clean(a.title??''),summary=(a.summary_text??'').replace(/<br\s*\/?>|<\/p>/gi,'\n').replace(/<[^>]*>/g,' ');
- const target=summary.match(/(?:지원\s*대상|신청\s*대상|모집\s*대상|참여\s*대상|신청\s*자격)\s*[:：]?\s*([^☞\n]{5,240})/)?.[1]??summary.match(/☞\s*([^☞\n]{5,240})/)?.[1]??'';
+ const title=clean(a.title??''),target=targetText(a);
  const own=sectors.filter(s=>company.ksic_codes.some(s.codes)),labels=companyIndustries(company),manufacturing=labels.includes('제조업');
  const result=(tier:number,label:string,reason:string,evidence=''):IndustryRelevance=>({tier,label,reason,evidence,excluded:tier<0,companyIndustries:labels});
  if(!company.ksic_codes.length)return result(0,'업종 확인 필요','등록된 KSIC 코드가 없어 업종 제외를 적용하지 않습니다.');
  if(!labels.length)return result(0,'업종 확인 필요','현재 분류표로 확정할 수 없는 업종입니다. 관심 분야를 기준으로 검토하세요.');
  const targetSectors=sectors.filter(s=>s.words.test(target)),titleSectors=sectors.filter(s=>s.words.test(title));
- const audience=targetSectors.length?targetSectors:titleSectors;
- const shared=audience.filter(s=>own.some(o=>o.id===s.id));
+ const broadTarget=/중소\s*기업|수출\s*기업|수출\s*중소기업|일반\s*기업|전\s*업종|모든\s*기업/.test(target);
+ const audience=targetSectors.length?targetSectors:broadTarget?[]:titleSectors;
+ const shared=(audience.length?audience:titleSectors).filter(s=>own.some(o=>o.id===s.id));
  const supplierContext=supplier.test(title+' '+target)&&digital.test(title+' '+target)&&own.some(s=>s.id==='it');
  const allIndustries=general.test(title+' '+target);
  // Explicit, incompatible industry audience. Generic manufacturing alone is not a narrow sector.
