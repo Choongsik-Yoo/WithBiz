@@ -8,7 +8,8 @@ export interface RecommendationContext{otherRegion:boolean;regionReason:string;p
 export function recommendationContext(c:CompanyInput,a:Announcement,now=new Date()):RecommendationContext{
  const title=a.title??'',target=targetText(a);let otherRegion=false,regionReason='',penalty=0;
  const head=title.match(/^\s*[\[【(]([^\]】)]+)[\]】)]/)?.[1]??'';
- const headRegions=mentionedRegions(head);
+ let normalizedHead=head;for(const [long,short]of Object.entries(aliases))normalizedHead=normalizedHead.replaceAll(long,short);
+ const headRegions=REGIONS.filter(r=>normalizedHead.includes(r));
  if(headRegions.length&&!headRegions.includes(c.sido)&&!head.includes('전국')){otherRegion=true;regionReason=`제목 머리말의 ${headRegions.join('·')} 지역 공고입니다. ${c.sido} 기업의 신청·이전 가능 여부를 확인하세요.`;}
  if(!otherRegion&&target&&!/전국|전\s*지역/.test(target)){
   const targetRegions=mentionedRegions(target).filter(r=>new RegExp(`${r}.{0,25}(?:소재|이전)|(?:소재|이전).{0,25}${r}`).test(target));
