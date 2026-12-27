@@ -1,10 +1,12 @@
 import { supabase } from './supabase';
 import type {Announcement,Bookmark,Company,CompanyInput,Source,NoticeSettings} from '@withbiz/shared';
 const listColumns='id,canonical_key,title,agency,operator,category,fields,regions,region_estimated,apply_start,apply_end,apply_end_at,deadline_kind,deadline_text,source_code,source_url,collected_at,source_created_at,source_updated_at,updated_at,revision,visibility,ai_model';
-export async function getCatalog():Promise<Announcement[]> {
+export function getCatalog():Promise<Announcement[]> {return fetchCatalog(false);}
+export function getRecommendationCatalog():Promise<Announcement[]> {return fetchCatalog(true);}
+async function fetchCatalog(withSummary:boolean):Promise<Announcement[]> {
   const all:Announcement[]=[];
   for(let page=0;page<20;page++){
-    const {data,error}=await supabase.from('announcements').select(listColumns).eq('visibility','published').order('source_created_at',{ascending:false,nullsFirst:false}).order('id').range(page*500,page*500+499);
+    const {data,error}=await supabase.from('announcements').select(withSummary?listColumns+',summary_text':listColumns).eq('visibility','published').order('source_created_at',{ascending:false,nullsFirst:false}).order('id').range(page*500,page*500+499);
     if(error)throw new Error('공고를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.');
     all.push(...(data??[]) as unknown as Announcement[]);
     if(!data||data.length<500)return all;
