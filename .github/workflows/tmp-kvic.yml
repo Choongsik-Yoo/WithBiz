@@ -1,0 +1,29 @@
+name: tmp kvic diagnose
+on:
+  push:
+    branches: [claude/kvic-diagnose]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    strategy:
+      fail-fast: false
+      matrix:
+        n: [1,2,3,4,5,6]
+    env:
+      NODE_EXTRA_CA_CERTS: ${{ github.workspace }}/.github/certs/ThawteTLSRSACAG1.pem
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: |
+          cat > /tmp/d.mjs <<'T'
+          const u='https://www.kvic.or.kr/notice/kvic-notice/investment-project-notice';
+          for(let i=0;i<3;i++){const t=Date.now();try{const r=await fetch(u,{headers:{'User-Agent':'WithBizAI/0.1 (+https://github.com/Choongsik-Yoo/WithBiz)'},signal:AbortSignal.timeout(20000)});const b=await r.arrayBuffer();console.log('RES',r.status,b.byteLength,Date.now()-t);}catch(e){console.log('RES',e.name,e.cause?.code,e.cause?.message,Date.now()-t);}}
+          T
+          node /tmp/d.mjs
+          curl -4 -sS -m 15 --cacert "$NODE_EXTRA_CA_CERTS" --capath /etc/ssl/certs -o /dev/null -w 'RES curl %{http_code} dns=%{time_namelookup} tcp=%{time_connect} tls=%{time_appconnect} tot=%{time_total} ip=%{remote_ip}\n' https://www.kvic.or.kr/ 2>&1 || true
+          curl -4 -s -m 5 https://api.ipify.org | sed 's/\.[0-9]*\.[0-9]*$/.x.x/;s/^/RES runner /'
